@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Button, FlatList, StyleSheet, TextStyle, View, ViewStyle } from 'react-native';
+import uuid from 'react-native-uuid';
 
 import { ChecklistItem, ChecklistItemData } from './checklist_item.tsx';
+import NewItemModal from './new_item_modal.tsx';
 
 interface ChecklistProps {
   style?: ViewStyle
@@ -18,6 +20,28 @@ const ChecklistStyle = StyleSheet.create({
 
 export function Checklist(props: ChecklistProps) {
   const [items, setItems] = useState<ChecklistItemData[]>([])
+  const [modalVisible, setModalVisible] = useState(false);
+  // Function to show the modal
+  const showAddItemModal = () => {
+    setModalVisible(true);
+  };
+
+  // Function to hide the modal
+  const hideAddItemModal = () => {
+    setModalVisible(false);
+  };
+  // Function to handle saving new item
+  const handleSaveNewItem = (title: string) => {
+    // Create a new empty item
+    setItems(prevItems => {
+      const updatedItems = [...prevItems, {
+        id: uuid.v4(),
+        title: title,
+        value: false
+      }];
+      return updatedItems;
+    });
+  };
 
   const updateItemValue = (itemId: string, newValue: boolean) => {
     // Update the matching item by id from child to parent
@@ -32,7 +56,7 @@ export function Checklist(props: ChecklistProps) {
   };
 
   const clearItems = async() => {
-    // Clear existing items
+    // Clear existing items and save the empty list to storage
     const updatedItems: ChecklistItemData[] = [];
     setItems(updatedItems);
   }
@@ -41,6 +65,13 @@ export function Checklist(props: ChecklistProps) {
     <View style={[ChecklistStyle.container, props.style]}>
       <Button title="Clear"
               onPress={clearItems}/>
+      <Button title="New"
+              onPress={showAddItemModal}/>
+      <NewItemModal
+        visible={modalVisible}
+        onClose={hideAddItemModal}
+        onSave={handleSaveNewItem}
+      />
       <FlatList
           data={items}
           renderItem={({item}) => (
