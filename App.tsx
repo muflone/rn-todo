@@ -1,5 +1,6 @@
 import { StatusBar, StyleSheet, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import AsyncStorageDevTools from 'react-native-async-storage-devtools';
 
 import { Checklist } from './components/checklist.tsx';
 
@@ -22,6 +23,7 @@ function App() {
                  styleRow={ChecklistStyles.row}
                  styleText={ChecklistStyles.text}
       />
+      <AsyncStorageDevTools />
     </SafeAreaProvider>
   );
 }
