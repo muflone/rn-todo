@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, FlatList, StyleSheet, TextStyle, View, ViewStyle } from 'react-native';
 import uuid from 'react-native-uuid';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { ChecklistItem, ChecklistItemData } from './checklist_item.tsx';
 import NewItemModal from './new_item_modal.tsx';
+
+const STORAGE_TODO_ITEMS: string = "todo.items";
 
 interface ChecklistProps {
   style?: ViewStyle
@@ -39,6 +42,10 @@ export function Checklist(props: ChecklistProps) {
         title: title,
         value: false
       }];
+      // Save items to storage
+      saveItems(updatedItems).catch((error) => {
+        console.error("Failed to save items:", error);
+      });
       return updatedItems;
     });
   };
@@ -50,21 +57,57 @@ export function Checklist(props: ChecklistProps) {
       const updatedItems = prevItems.map(
         item => item.id === itemId ? { ...item, value: newValue } : item
       );
+      // Save all data after the change
+      saveItems(updatedItems).catch((error) => {
+        console.error("Failed to save items:", error);
+      });
       return updatedItems;
       }
     );
   };
 
+  const loadItems = async() => {
+    // Clear previous items and loads them  from storage
+    setItems([]);
+    try {
+      const storedItems = await AsyncStorage.getItem(STORAGE_TODO_ITEMS);
+      if (storedItems) {
+        setItems(JSON.parse(storedItems));
+      }
+    } catch (error) {
+      console.error("Error loading items", error);
+    }
+  }
+
+  const saveItems = async(updatedItems: ChecklistItemData[]) => {
+    // Save the items to storage
+    try {
+      await AsyncStorage.setItem(STORAGE_TODO_ITEMS, JSON.stringify(updatedItems));
+    } catch (error) {
+      console.error("Error saving items", error);
+    }
+  }
+
   const clearItems = async() => {
     // Clear existing items and save the empty list to storage
     const updatedItems: ChecklistItemData[] = [];
     setItems(updatedItems);
+    await saveItems(updatedItems);
   }
+
+  useEffect(() => {
+    // Load items on the application start
+    loadItems().catch((error) => {
+      console.error("Failed to load items:", error);
+    });
+  }, [])
 
   return (
     <View style={[ChecklistStyle.container, props.style]}>
       <Button title="Clear"
               onPress={clearItems}/>
+      <Button title="Reload"
+              onPress={loadItems} />
       <Button title="New"
               onPress={showAddItemModal}/>
       <NewItemModal
